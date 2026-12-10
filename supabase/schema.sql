@@ -71,7 +71,7 @@ grant execute on function public.start_attempt, public.conquer to anon, authenti
 insert into public.zones (id, name, emoji) values
  (0,'Trotadora','🏃'),(1,'Cuerda','🪢'),(2,'Bicicleta','🚴'),
  (3,'Dominadas','🙌'),(4,'Remo','🚣'),(5,'Bíceps','💪'),(6,'Saco','🥊'),
- (7,'Peso muerto','🏋️'),(8,'Press banca','🛋️'),(9,'Sentadilla','👑'),(10,'Prensa','🦵'),(11,'Kettlebell','🔔'),
+ (7,'Peso muerto','🪨'),(8,'Press banca','🏋️'),(9,'Sentadilla','👑'),(10,'Prensa','🦵'),(11,'Kettlebell','🔔'),
  (12,'Burpees','🐸'),(13,'Plancha','🪵'),(14,'Abdominales','🍫'),(15,'Fondos','🪑'),
  (16,'Yoga','🧘'),(17,'Escalada','🧗'),(18,'Salto','🦘');
 

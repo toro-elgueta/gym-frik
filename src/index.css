@@ -42,7 +42,7 @@ main{max-width:980px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14
 .join p{font-size:18px;line-height:1.4;font-weight:500}
 .join input{width:100%;border:0;border-radius:12px;padding:16px 18px;font-size:22px;font-weight:700;background:var(--chalk);color:var(--ink)}
 .teams{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.teams button{display:grid;justify-items:center;gap:4px;padding:10px 0;border-radius:12px;opacity:.65;font-size:13px}
+.teams button{display:grid;justify-items:center;gap:4px;padding:10px 0;border-radius:12px;opacity:.85;font-size:13px}
 .teams button.on{opacity:1;background:#0003}.teams small{font-size:12px}
 .teams .on .plate{animation:slam .5s}
 .battle{position:fixed;inset:0;z-index:6;background:var(--c);color:var(--on);display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px 28px;user-select:none;-webkit-user-select:none;overflow:auto}
