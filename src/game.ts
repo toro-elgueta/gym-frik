@@ -19,7 +19,6 @@ export const TEAMS: Record<Team, { name: string; emoji: string; kg: number }> = 
   verde: { name: 'Huemules', emoji: '🦌', kg: 10 },
 }
 export const TEAM_IDS = Object.keys(TEAMS) as Team[]
-export const ROWS = [3, 4, 5, 4, 3]
 export const SECONDS = 8
 
 export const defense = (z: Zone, now: number) =>

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { db, TEAMS, TEAM_IDS, ROWS, SECONDS, defense, beep, buzz, type Zone, type Capture, type Me, type Team } from './game'
+import MapView, { PLACES } from './MapView'
+import Demo from './Demo'
+import { db, TEAMS, TEAM_IDS, SECONDS, defense, beep, buzz, type Zone, type Capture, type Me, type Team } from './game'
 
 const load = (): Me | null => { try { return JSON.parse(localStorage.getItem('gym-frik') || 'null') } catch { return null } }
 
@@ -16,12 +18,13 @@ function Join({ zones, onJoin }: { zones: Zone[]; onJoin: (m: Me) => void }) {
   const name = alias.trim().replace(/\s+/g, ' ')
   return <div className={`join t-${team}`}>
     <form onSubmit={e => { e.preventDefault(); if (name.length > 1) onJoin({ alias: name, team }) }}>
-      <h1>Conquista<br />el gym</h1>
-      <p>Haz reps con el pulgar, roba máquinas y píntalas de tu color. Toda la sala juega en el mismo mapa.</p>
+      <h1>Conquista el gym</h1>
+      <Demo />
+      <p>Desafía a toda la sala y conquista las plazas de Santiago con reps de pulgar.</p>
       <input aria-label="Tu alias" placeholder="Tu alias" maxLength={12} value={alias} onChange={e => setAlias(e.target.value)} autoComplete="off" />
       <div className="teams" role="radiogroup" aria-label="Equipo">
         {TEAM_IDS.map((t, i) => <button type="button" role="radio" aria-checked={t === team} key={t} className={t === team ? 'on' : ''} onClick={() => { setPicked(t); beep(300 + i * 80) }}>
-          <Plate team={t} size={58} /><b>{TEAMS[t].name}</b><small>{counts[i]} {counts[i] === 1 ? 'máquina' : 'máquinas'}</small>
+          <Plate team={t} size={58} /><b>{TEAMS[t].name}</b><small>{counts[i]} {counts[i] === 1 ? 'plaza' : 'plazas'}</small>
         </button>)}
       </div>
       <button className="go" disabled={name.length < 2}>Entrar a pelear</button>
@@ -39,6 +42,7 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
   const n = useRef(0)
   const attempt = useRef<Promise<{ data: unknown; error: unknown }> | null>(null)
   const { name, emoji, id, owner } = zone
+  const place = PLACES[id]?.[0] ?? name
 
   const send = useCallback(async () => {
     setPhase('sending')
@@ -80,7 +84,7 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
     beep(n.current > target ? 620 : 180 + n.current * 8, 60, 'triangle', 0.12)
   }
   const share = () => {
-    const text = `Le quité ${name} a todo el gym con ${reps} reps. ¿Me la robas?`
+    const text = `Conquisté ${place} con ${reps} reps. ¿Me la robas?`
     const url = `${location.origin}/?reto=${id}`
     if (navigator.share) navigator.share({ title: 'Gym Frik', text, url }).catch(() => { })
     else navigator.clipboard?.writeText(`${text} ${url}`)
@@ -89,12 +93,12 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
   const beating = reps > target
 
   return <div className={`battle t-${me.team} ${phase}`} onPointerDown={rep}>
-    <header><span>{emoji} {name}</span>{phase !== 'go' && phase !== 'count' && <button onClick={onClose} aria-label="Cerrar">✕</button>}</header>
+    <header><span>{emoji} {name} en {place}</span>{phase !== 'go' && phase !== 'count' && <button onClick={onClose} aria-label="Cerrar">✕</button>}</header>
     {phase === 'go' && <div className="timer"><i style={{ transform: `scaleX(${left / SECONDS})` }} /></div>}
 
     {phase === 'ready' && <div className="center">
       <div className="big-emoji">{emoji}</div>
-      <h2>{owner === me.alias && zone.team === me.team ? 'Es tuya. Refuérzala' : owner ? `Quítasela a ${owner}` : 'Está libre'}</h2>
+      <h2>{owner === me.alias && zone.team === me.team ? 'Es tuyo. Refuérzalo' : owner ? `Quítaselo a ${owner}` : 'Está libre'}</h2>
       <p>Haz más de <b>{target}</b> reps en {SECONDS} segundos. Cada toque es una rep.</p>
       <button className="go" onClick={start}>Empezar</button>
     </div>}
@@ -120,8 +124,8 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
 
     {phase === 'won' && <div className="center">
       <div className="stamp">{emoji}</div>
-      <h2>{name} es tuya</h2>
-      <p>{reps} reps. {owner && owner !== me.alias ? `Se la robaste a ${owner}.` : 'Defiéndela: tu marca baja 1 rep cada 20 s.'}</p>
+      <h2>{place} es tu territorio</h2>
+      <p>{reps} reps. {owner && owner !== me.alias ? `Se lo robaste a ${owner}.` : 'Defiéndelo: tu marca baja 1 rep cada 20 s.'}</p>
       <button className="go" onClick={share}>Retar a alguien</button>
       <button className="ghost" onClick={onClose}>Volver al mapa</button>
     </div>}
@@ -187,9 +191,8 @@ export default function App() {
     zones.forEach(z => { if (!z.owner || !z.team) return; const k = z.team + z.owner; const p = m.get(k); if (p) p.n++; else m.set(k, { alias: z.owner, team: z.team, n: 1 }) })
     return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 8)
   }, [zones])
-  const zname = (id: number) => zones.find(z => z.id === id)?.name ?? 'una máquina'
+  const zname = (id: number) => PLACES[id]?.[0] ?? 'una plaza'
 
-  let i = 0
   return <main>
     <header className="top">
       <strong>Gym Frik</strong>
@@ -197,24 +200,17 @@ export default function App() {
       {me && <button className="who" onClick={() => setMe(null)} aria-label="Cambiar alias o equipo"><Plate team={me.team} size={30} />{me.alias}</button>}
     </header>
 
-    <div className="score" aria-label="Máquinas por equipo">
+    <div className="score" aria-label="Plazas por equipo">
       {score.filter(s => s.n).map(s => <div key={s.t} className={`t-${s.t}`} style={{ flexGrow: s.n }}><b>{s.n}</b></div>)}
-      {score.every(s => !s.n) && <div className="empty">El gym está libre. Sé el primero en conquistar</div>}
+      {score.every(s => !s.n) && <div className="empty">Santiago está libre. Conquista la primera plaza</div>}
     </div>
 
-    <section className="map" aria-label="Mapa del gym">
-      {ROWS.map((n, r) => <div className="row" key={r}>
-        {Array.from({ length: n }, () => {
-          const z = zones[i++]
-          if (!z) return <span key={'x' + i} className="hex" />
-          return <button key={z.id} className={`hex ${z.team ? 't-' + z.team : ''} ${flash === z.id ? 'flash' : ''} ${me && z.owner === me.alias && z.team === me.team ? 'mine' : ''}`}
-            onClick={() => { beep(260); setOpen(z) }} aria-label={`${z.name}, ${z.owner ? 'de ' + z.owner : 'libre'}, marca ${defense(z, now)}`}>
-            <em>{z.emoji}</em><b>{defense(z, now)}</b><small>{z.owner ?? 'libre'}</small>
-          </button>
-        })}
-      </div>)}
-      <p className="hint">Toca una máquina y supera su número para conquistarla</p>
+    <section aria-label="Plazas de Santiago">
+      <MapView zones={zones} now={now} me={me} flash={flash} onPick={z => { beep(260); setOpen(z) }} />
+      <p className="hint">Toca una plaza y supera su número para conquistarla</p>
     </section>
+
+    <section className="how"><h2>Así se pelea por un gym</h2><Demo /></section>
 
     <div className="cols">
       <section><h2>Los más fuertes</h2>
