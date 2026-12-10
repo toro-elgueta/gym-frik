@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { PLACES } from './MapView'
-import Demo from './Demo'
+import Demo, { Duel, Party, type Pose } from './Demo'
 import { db, TEAMS, TEAM_IDS, SECONDS, defense, beep, buzz, type Zone, type Capture, type Me, type Team } from './game'
 
+type Rank = { alias: string; team: Team; reps: number }
 const load = (): Me | null => { try { return JSON.parse(localStorage.getItem('gym-frik') || 'null') } catch { return null } }
 
 function Plate({ team, size = 44 }: { team: Team; size?: number }) {
@@ -32,7 +33,11 @@ function Join({ zones, onJoin }: { zones: Zone[]; onJoin: (m: Me) => void }) {
   </div>
 }
 
-function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void }) {
+const POSE: Record<number, Pose> = { 3: 'dominadas', 4: 'dominadas', 12: 'flexiones', 13: 'flexiones', 14: 'flexiones', 15: 'flexiones', 16: 'flexiones', 17: 'dominadas' }
+const COLOR: Record<Team, string> = { rojo: '#e0242f', azul: '#1f5fe0', amarillo: '#ffc91f', verde: '#17a35a' }
+const CHEERS = ['¡Dale!', '¡Uf, qué fuerza!', '¡Bestia!', '¡Imparable!', '¡Leyenda!']
+
+function Battle({ zone, me, ranking, onClose }: { zone: Zone; me: Me; ranking: Rank[]; onClose: () => void }) {
   const [target] = useState(() => defense(zone, Date.now()))
   const [phase, setPhase] = useState<'ready' | 'count' | 'go' | 'sending' | 'won' | 'lost' | 'error'>('ready')
   const [count, setCount] = useState(3)
@@ -89,7 +94,7 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
     if (navigator.share) navigator.share({ title: 'Gym Frik', text, url }).catch(() => { })
     else navigator.clipboard?.writeText(`${text} ${url}`)
   }
-  const up = reps % 2 === 1
+  const rank = 1 + ranking.filter(r => r.reps > reps && !(r.alias === me.alias && r.team === me.team)).length
   const beating = reps > target
 
   return <div className={`battle t-${me.team} ${phase}`} onPointerDown={rep}>
@@ -108,24 +113,19 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
     {(phase === 'go' || phase === 'sending') && <div className="center">
       <div className="num" key={reps}>{reps}</div>
       <p className="goal">{beating ? '¡Ya es tuya! Sigue subiendo' : `Te faltan ${target + 1 - reps}`}</p>
-      <svg className="lifter" viewBox="0 0 200 190" aria-hidden="true">
-        <g className={up ? 'bar up' : 'bar'}>
-          <rect x="10" y="66" width="180" height="6" rx="3" fill="#fff" />
-          <rect x="18" y="40" width="13" height="58" rx="5" fill="#1b1b1d" /><rect x="34" y="50" width="9" height="38" rx="4" fill="#1b1b1d" />
-          <rect x="169" y="40" width="13" height="58" rx="5" fill="#1b1b1d" /><rect x="157" y="50" width="9" height="38" rx="4" fill="#1b1b1d" />
-        </g>
-        <g stroke="#1b1b1d" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" fill="none">
-          <path d={up ? 'M100 96 L72 72 L70 30' : 'M100 96 L66 100 L70 72'} /><path d={up ? 'M100 96 L128 72 L130 30' : 'M100 96 L134 100 L130 72'} />
-          <path d="M100 92 V132" strokeWidth="22" /><path d={up ? 'M100 134 L84 156 L80 182 M100 134 L116 156 L120 182' : 'M100 134 L70 150 L78 182 M100 134 L130 150 L122 182'} />
-        </g>
-        <circle cx="100" cy="62" r="17" fill="#1b1b1d" />
-      </svg>
+      <div className="arena">
+        <Duel reps={reps} target={target} left={left} total={SECONDS} pose={POSE[id] ?? 'sentadillas'} mine={COLOR[me.team]} theirs={zone.team && zone.team !== me.team ? COLOR[zone.team] : '#555'} />
+        <div className="hud rival"><b>{owner ?? 'El gym'}</b><em>{Math.min(target, Math.floor(target * (SECONDS - left) / SECONDS))}</em><i><s style={{ width: `${Math.max(0, 100 - reps / (target + 1) * 100)}%` }} /></i></div>
+        <div className="hud you"><b>{me.alias}</b><em>{reps}</em><i><s style={{ width: `${Math.min(100, reps / (target + 1) * 100)}%` }} /></i></div>
+        {reps >= 10 && <span className="combo" key={Math.floor(reps / 10)}>{CHEERS[Math.min(4, Math.floor(reps / 10) - 1)]} x{Math.floor(reps / 10) * 10}</span>}
+      </div>
     </div>}
 
-    {phase === 'won' && <div className="center">
-      <div className="stamp">{emoji}</div>
+    {phase === 'won' && <div className="center"><Party />
+      <div className="stamp">{rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : emoji}</div>
       <h2>{place} es tu territorio</h2>
       <p>{reps} reps. {owner && owner !== me.alias ? `Se lo robaste a ${owner}.` : 'Defiéndelo: tu marca baja 1 rep cada 20 s.'}</p>
+      <p className="rankline">Quedaste <b>nº {rank}</b> del ranking de reps</p>
       <button className="go" onClick={share}>Retar a alguien</button>
       <button className="ghost" onClick={onClose}>Volver al mapa</button>
     </div>}
@@ -137,10 +137,18 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
   </div>
 }
 
+// La mejor marca de cada jugador, de mayor a menor
+function addRanks(old: Rank[], more: Rank[]) {
+  const m = new Map<string, Rank>()
+  ;[...old, ...more].forEach(r => { const k = r.team + r.alias, o = m.get(k); if (!o || r.reps > o.reps) m.set(k, { alias: r.alias, team: r.team, reps: r.reps }) })
+  return [...m.values()].sort((a, b) => b.reps - a.reps)
+}
+
 export default function App() {
   const [me, setMe] = useState<Me | null>(load)
   const [zones, setZones] = useState<Zone[]>([])
   const [feed, setFeed] = useState<Capture[]>([])
+  const [ranking, setRanking] = useState<Rank[]>([])
   const [online, setOnline] = useState(1)
   const [now, setNow] = useState(Date.now())
   const [open, setOpen] = useState<Zone | null>(null)
@@ -150,9 +158,10 @@ export default function App() {
   meRef.current = me
 
   const refresh = useCallback(async () => {
-    const [z, c] = await Promise.all([db.from('zones').select('*').order('id'), db.from('captures').select('*').order('id', { ascending: false }).limit(12)])
+    const [z, c, r] = await Promise.all([db.from('zones').select('*').order('id'), db.from('captures').select('*').order('id', { ascending: false }).limit(12), db.from('captures').select('alias,team,reps').order('reps', { ascending: false }).limit(200)])
     if (z.data) setZones(z.data)
     if (c.data) setFeed(c.data)
+    if (r.data) setRanking(addRanks([], r.data as Rank[]))
   }, [])
 
   useEffect(() => {
@@ -165,6 +174,7 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'captures' }, p => {
         const c = p.new as Capture, m = meRef.current
         setFeed(f => [c, ...f.filter(o => o.id !== c.id)].slice(0, 12))
+        setRanking(rs => addRanks(rs, [c]))
         if (m && c.prev_owner === m.alias && c.prev_team === m.team && c.alias !== m.alias) { setAlert(c); buzz([100, 60, 100]); beep(220, 300, 'sawtooth') }
       })
       .on('presence', { event: 'sync' }, () => setOnline(Math.max(1, Object.keys(ch.presenceState()).length)))
@@ -189,7 +199,7 @@ export default function App() {
   const players = useMemo(() => {
     const m = new Map<string, { alias: string; team: Team; n: number }>()
     zones.forEach(z => { if (!z.owner || !z.team) return; const k = z.team + z.owner; const p = m.get(k); if (p) p.n++; else m.set(k, { alias: z.owner, team: z.team, n: 1 }) })
-    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 8)
+    return [...m.values()]
   }, [zones])
   const zname = (id: number) => PLACES[id]?.[0] ?? 'una plaza'
 
@@ -206,24 +216,28 @@ export default function App() {
     </div>
 
     <section aria-label="Plazas de Santiago">
+      {zones[9] && <button className={`auditorio ${zones[9].team ? 't-' + zones[9].team : ''} ${flash === 9 ? 'flash' : ''}`} onClick={() => { beep(260); setOpen(zones[9]) }}>
+        <i>🎤</i><span><b>El Auditorio</b><small>{zones[9].owner ? `Lo domina ${zones[9].owner}. ¡Quítaselo!` : 'Nadie lo ha conquistado todavía'}</small></span><em>{defense(zones[9], now)}</em>
+      </button>}
       <MapView zones={zones} now={now} me={me} flash={flash} onPick={z => { beep(260); setOpen(z) }} />
       <p className="hint">Toca una plaza y supera su número para conquistarla</p>
     </section>
 
-    <section className="how"><h2>Así se pelea por un gym</h2><Demo /></section>
-
     <div className="cols">
-      <section><h2>Los más fuertes</h2>
-        {players.length ? <ol>{players.map(p => <li key={p.team + p.alias}><Plate team={p.team} size={30} /><span>{p.alias}</span><b>{p.n}</b></li>)}</ol> : <p>Nadie todavía.</p>}
+      <section><h2>¿Quién hace más reps?</h2>
+        {ranking.length ? <ol className="rank">{ranking.slice(0, 10).map((p, i) => <li key={p.team + p.alias} className={`t-${p.team}`} style={{ animationDelay: `${i * 70}ms` }}>
+          <strong>{['🥇', '🥈', '🥉'][i] ?? i + 1}</strong><span><u style={{ width: `${Math.max(8, p.reps / ranking[0].reps * 100)}%` }} /><q>{p.alias} · {players.find(x => x.alias === p.alias && x.team === p.team)?.n ?? 0} 🏟️</q></span><b>{p.reps}</b></li>)}</ol> : <p>Nadie todavía. Haz la primera marca.</p>}
       </section>
       <section><h2>Últimos robos</h2>
         {feed.length ? <ul>{feed.slice(0, 8).map(c => <li key={c.id}><Plate team={c.team} size={30} /><span><strong>{c.alias}</strong> {c.prev_owner && c.prev_owner !== c.alias ? <>le robó {zname(c.zone_id)} a <strong>{c.prev_owner}</strong></> : <>conquistó {zname(c.zone_id)}</>}</span><b>{c.reps}</b></li>)}</ul> : <p>Aún no hay conquistas.</p>}
       </section>
     </div>
 
+    <section className="how"><h2>Así se pelea por un gym</h2><Demo /></section>
+
     {alert && !open && <button className={`alert t-${alert.team}`} onClick={() => { setOpen(zones.find(z => z.id === alert.zone_id) ?? null); setAlert(null) }}>
       <span><b>{alert.alias}</b> te robó {zname(alert.zone_id)}</span><u>Recupérala</u></button>}
-    {open && me && <Battle zone={open} me={me} onClose={() => { setOpen(null); refresh() }} />}
+    {open && me && <Battle zone={open} me={me} ranking={ranking} onClose={() => { setOpen(null); refresh() }} />}
     {!me && <Join zones={zones} onJoin={m => { localStorage.setItem('gym-frik', JSON.stringify(m)); setMe(m); beep(700, 150) }} />}
   </main>
 }

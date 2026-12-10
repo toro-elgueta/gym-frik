@@ -31,25 +31,77 @@ function plank(c: Ctx, shirt: string, hair: string, lift: number) {
   box(c, 6, 19 + d, 15, 6, shirt); box(c, -6, 21 + d, 12, 4, INK); box(c, -8, 25, 3, 6, INK)
   box(c, 20, 14 + d, 8, 7, SKIN); box(c, 20, 12 + d, 8, 4, hair); box(c, 25, 17 + d, 2, 2, INK)
 }
-function tree(c: Ctx, x: number, y: number) { box(c, x + 6, y + 14, 4, 6, '#7a4a26'); box(c, x + 1, y + 3, 14, 12, '#2f8f4a'); box(c, x + 3, y, 10, 4, '#2f8f4a'); box(c, x + 3, y + 3, 5, 4, '#5fc06a') }
-function gym(c: Ctx, x: number, y: number, flag: string, wave: number) {
-  box(c, x - 2, y + 44, 68, 4, '#0003'); box(c, x, y + 14, 64, 32, '#f7f5ef'); box(c, x - 4, y + 4, 72, 12, flag); box(c, x, y, 64, 5, flag)
-  box(c, x - 4, y + 14, 72, 2, '#0004'); box(c, x + 26, y + 28, 12, 18, INK); box(c, x + 8, y + 24, 10, 9, '#8fd0f0'); box(c, x + 46, y + 24, 10, 9, '#8fd0f0')
-  box(c, x + 31, y - 20, 2, 20, INK); box(c, x + 33, y - 20 + wave, 14, 9, flag)
-  c.fillStyle = '#fff'; c.font = 'bold 10px Archivo, sans-serif'; c.textAlign = 'center'; c.fillText('GYM', x + 32, y + 13)
+function squat(c: Ctx, shirt: string, hair: string, lift: number) {
+  const d = Math.round((1 - lift) * 6)
+  box(c, -4, 30, 24, 2, '#0003')
+  at(c, 0, d, 1, () => {
+    box(c, 4, 0, 8, 4, hair); box(c, 4, 4, 8, 4, SKIN); box(c, 5, 5, 2, 2, INK); box(c, 9, 5, 2, 2, INK)
+    box(c, 3, 8, 10, 9, shirt); box(c, 0, 7, 3, 4, SKIN); box(c, 13, 7, 3, 4, SKIN)
+    box(c, -9, 8, 34, 2, '#ddd'); box(c, -9, 3, 3, 12, INK); box(c, 22, 3, 3, 12, INK); box(c, -12, 5, 3, 8, shirt); box(c, 25, 5, 3, 8, shirt)
+  })
+  const h = 13 - d, o = Math.round(d / 2)
+  box(c, 4 - o, 17 + d, 3, h, INK); box(c, 9 + o, 17 + d, 3, h, INK); box(c, 2 - o, 29, 5, 2, INK); box(c, 9 + o, 29, 5, 2, INK)
 }
-function plaza(c: Ctx, flag: string, t: number) {
-  box(c, 0, 0, W, H, '#8fd46f')
-  for (let i = 0; i < 46; i++) box(c, (i * 53) % W, (i * 37) % H, 3, 2, '#79c25c')
-  box(c, 104, 60, 32, 100, '#ead9a8'); box(c, 0, 104, W, 28, '#ead9a8')
-  for (const [x, y] of [[4, 8], [26, 30], [4, 56], [206, 10], [220, 40], [196, 66], [8, 136], [40, 138], [176, 138], [214, 134]]) tree(c, x, y)
-  gym(c, 88, 30, flag, Math.floor(t * 4) % 2)
+export type Pose = 'dominadas' | 'flexiones' | 'sentadillas'
+const POSES = { dominadas: hang, flexiones: plank, sentadillas: squat }
+const HUES = ['#e0242f', '#1f5fe0', '#ffc91f', '#17a35a', '#f7f5ef', '#e07ab8']
+
+function auditorium(c: Ctx, t: number, hype: number) {
+  box(c, 0, 0, W, 78, '#2a2340')
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 18; i++) {
+    const x = i * 14 - (r % 2) * 7, y = 32 + r * 14 - (hype ? Math.abs(Math.sin(t * 6 + i * 1.7 + r)) * 4 : 0)
+    box(c, x, y + 7, 10, 10, HUES[(i * 5 + r * 3) % 6]); box(c, x + 2, y, 6, 7, ['#e8b48a', '#c98d62', '#8d5a3a'][(i + r) % 3]); box(c, x + 2, y - 1, 6, 2, INK)
+    if (hype && (i + r) % 4 === 0) { box(c, x - 1, y, 2, 8, '#e8b48a'); box(c, x + 9, y, 2, 8, '#e8b48a') }
+  }
+  box(c, 0, 0, W, 10, '#a3182a'); for (let i = 0; i < 20; i++) box(c, i * 12, 10, 8, 4, '#a3182a')
+  box(c, 0, 0, 14, 78, '#c2202f'); box(c, W - 14, 0, 14, 78, '#c2202f'); box(c, 5, 0, 3, 78, '#8f1422'); box(c, W - 9, 0, 3, 78, '#8f1422')
+  box(c, 122, 12, 88, 14, '#ffc91f'); c.fillStyle = INK; c.font = 'bold 10px Archivo, sans-serif'; c.textAlign = 'center'; c.fillText('AUDITORIO', 166, 23)
+  box(c, 0, 76, W, 4, '#7a4a26'); box(c, 0, 80, W, H - 80, '#c98d4e'); for (let y = 90; y < H; y += 12) box(c, 0, y, W, 1, '#a9713a')
+  c.globalAlpha = 0.16; c.fillStyle = '#fff6c0'
+  for (const [o, x] of [[60, 60 + Math.sin(t * 1.6) * 24], [180, 180 - Math.sin(t * 1.6) * 24]]) { c.beginPath(); c.moveTo(o - 4, 0); c.lineTo(o + 4, 0); c.lineTo(x + 40, H); c.lineTo(x - 40, H); c.fill() }
+  c.globalAlpha = 1
 }
-function arena(c: Ctx) {
-  box(c, 0, 0, W, 66, '#bfe8ff'); box(c, 0, 50, W, 20, '#7ac08a'); for (let x = -4; x < W; x += 22) box(c, x, 42, 16, 10, '#5faa70')
-  box(c, 0, 66, W, H - 66, '#a7dc83'); for (let y = 72; y < H; y += 9) box(c, 0, y, W, 2, '#9bd176')
-  const oval = (x: number, y: number, rx: number, ry: number) => { c.fillStyle = '#6fae55'; c.beginPath(); c.ellipse(x, y + 2, rx, ry, 0, 0, 7); c.fill(); c.fillStyle = '#ead9a8'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill() }
-  oval(180, 82, 46, 10); oval(62, 146, 64, 13)
+function confetti(c: Ctx, t: number) { for (let i = 0; i < 44; i++) box(c, (i * 47 + Math.sin(t * 3 + i) * 5 + W) % W, (t * 70 + i * 31) % H, 3, 3, HUES[i % 6]) }
+function duel(c: Ctx, t: number, pose: Pose, mine: string, theirs: string, la: number, lb: number) {
+  auditorium(c, t, 1)
+  const oval = (x: number, y: number, rx: number, ry: number, f: string) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill() }
+  oval(184, 98, 44, 9, theirs); oval(184, 98, 39, 7, '#f0dca8'); oval(66, 147, 64, 12, mine); oval(66, 147, 58, 9, '#f0dca8')
+  const f = POSES[pose]
+  at(c, pose === 'flexiones' ? 170 : 173, 54, 1.4, () => f(c, theirs, '#111', lb))
+  at(c, pose === 'flexiones' ? 40 : 46, 70, 2.4, () => f(c, mine, '#3a2416', la))
+}
+
+// Pelea real: tus toques mueven a tu personaje y el rival marca el ritmo a vencer
+export function Duel({ reps, target, left, total, pose, mine, theirs }: { reps: number; target: number; left: number; total: number; pose: Pose; mine: string; theirs: string }) {
+  const cv = useRef<HTMLCanvasElement>(null)
+  const s = useRef({ reps, left, hit: 0 })
+  if (s.current.reps !== reps) s.current.hit = performance.now()
+  s.current.reps = reps; s.current.left = left
+  useEffect(() => {
+    const c = cv.current!.getContext('2d')!
+    c.imageSmoothingEnabled = false
+    const id = setInterval(() => {
+      const now = performance.now(), t = now / 1000, q = (now - s.current.hit) / 130
+      const la = q < 1 ? Math.sin(q * Math.PI) : 0
+      const lb = s.current.left > 0 ? Math.abs(Math.sin((total - s.current.left) / total * target * Math.PI)) : 0
+      duel(c, t, pose, mine, theirs, la, lb)
+      if (q < 1) for (let i = 0; i < 6; i++) box(c, 66 + Math.cos(i) * (20 + q * 40), 100 + Math.sin(i) * (20 + q * 30), 4, 4, '#fff6c0')
+      if (s.current.reps > target) confetti(c, t)
+    }, 33)
+    return () => clearInterval(id)
+  }, [pose, mine, theirs, target, total])
+  return <canvas className="duel" ref={cv} width={W} height={H} aria-hidden="true" />
+}
+
+// Lluvia de confeti a pantalla completa
+export function Party() {
+  const cv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = cv.current!.getContext('2d')!, t0 = performance.now()
+    const id = setInterval(() => { c.clearRect(0, 0, 120, 240); const t = (performance.now() - t0) / 1000; for (let i = 0; i < 60; i++) box(c, (i * 47 + Math.sin(t * 3 + i) * 6 + 120) % 120, (t * 80 + i * 37) % 260 - 10, 3, 3, HUES[i % 6]) }, 40)
+    return () => clearInterval(id)
+  }, [])
+  return <canvas className="party" ref={cv} width={120} height={240} aria-hidden="true" />
 }
 
 type Hud = { text: string; battle: boolean; a: number; b: number; ex: string }
@@ -57,13 +109,13 @@ const ease = (v: number) => Math.max(0, Math.min(1, v))
 
 export default function Demo() {
   const cv = useRef<HTMLCanvasElement>(null)
-  const [hud, setHud] = useState<Hud>({ text: '', battle: false, a: 0, b: 0, ex: 'DOMINADAS' })
+  const [hud, setHud] = useState<Hud>({ text: '', battle: false, a: 0, b: 0, ex: 'FLEXIONES' })
   useEffect(() => {
     const c = cv.current!.getContext('2d')!
     const t0 = performance.now()
     const tick = () => {
       const all = (performance.now() - t0) / 1000, t = all % LOOP, dom = Math.floor(all / LOOP) % 2 === 0
-      const ex = dom ? 'DOMINADAS' : 'PLANCHAS'
+      const ex = dom ? 'FLEXIONES' : 'SENTADILLAS'
       c.imageSmoothingEnabled = false
       c.clearRect(0, 0, W, H)
       const battle = t >= 4.2 && t < 11.2
@@ -72,22 +124,19 @@ export default function Demo() {
       let text: string
       if (!battle) {
         const won = t >= 11.2
-        plaza(c, won && t > 12 ? '#e0242f' : '#1f5fe0', t)
+        auditorium(c, t, t > 2 ? 1 : 0)
         const w = ease(t / 2), step = t < 2 ? Math.floor(t * 8) % 2 : 0
         const jump = won ? Math.abs(Math.sin(t * 8)) * 6 : 0
-        at(c, won ? 92 : w * 78 - 16, 92 - jump, 1.6, () => stand(c, '#e0242f', '#3a2416', step))
-        if (!won || t < 12.4) at(c, won ? 140 + (t - 11.2) * 30 : W - w * 92, 92, 1.6, () => stand(c, '#1f5fe0', '#111', step))
-        if (t > 2 && t < 3.4) { box(c, 72, 72, 10, 16, '#fff'); box(c, 76, 75, 3, 7, '#e0242f'); box(c, 76, 84, 3, 2, '#e0242f') }
+        at(c, won ? 96 : w * 78 - 24, 86 - jump, 2.4, () => stand(c, '#e0242f', '#3a2416', step))
+        if (!won || t < 12.4) at(c, won ? 140 + (t - 11.2) * 30 : W - w * 92, 86, 2.4, () => stand(c, '#1f5fe0', '#111', step))
+        if (t > 2 && t < 3.4) { box(c, 66, 64, 12, 18, '#fff'); box(c, 70, 67, 4, 8, '#e0242f'); box(c, 70, 77, 4, 3, '#e0242f') }
         if (t > 3.5 && t < 4.2) for (let i = 0; i < 8; i++) { const q = ease((t - 3.5) / 0.6) * W; box(c, i % 2 ? W - q : 0, i * 20, q, 20, INK) }
-        if (won && t > 12) for (let i = 0; i < 26; i++) box(c, (i * 47) % W, ((t - 12) * 60 + i * 31) % H, 3, 3, ['#e0242f', '#ffc91f', '#fff', '#17a35a'][i % 4])
-        text = t < 2 ? 'Vas caminando por la plaza…' : t < 4.2 ? '¡Nico te desafía por el GYM DE LA PLAZA!' : t < 12 ? '¡Nico ya no puede más!' : '¡Ganaste! El gym de la plaza ahora es tuyo.'
+        if (won && t > 12) confetti(c, t)
+        text = t < 2 ? 'Subes al escenario del auditorio…' : t < 4.2 ? '¡Nico te desafía delante de todos!' : t < 12 ? '¡Nico ya no puede más!' : '¡Ganaste! Eres el nº 1 del ranking.'
       } else {
-        arena(c)
         const go = t > 5.4 && t < 10.4
         const la = go ? Math.abs(Math.sin(t * 7)) : 0, lb = go ? Math.abs(Math.sin(t * 4.6)) : 0
-        const f = dom ? hang : plank
-        at(c, dom ? 166 : 160, dom ? 34 : 34, 1.4, () => f(c, '#1f5fe0', '#111', lb))
-        at(c, dom ? 44 : 34, dom ? 62 : 58, 2.5, () => f(c, '#e0242f', '#3a2416', la))
+        duel(c, t, dom ? 'flexiones' : 'sentadillas', '#e0242f', '#1f5fe0', la, lb)
         text = t < 5.4 ? `¡Desafío de ${ex}!` : t < 8 ? `¡Tú usas ${ex}!` : t < 10 ? '¡Es súper efectivo!' : `${a} contra ${b}. ¡Le ganaste a Nico!`
       }
       setHud(h => h.text === text && h.battle === battle && h.a === a && h.b === b ? h : { text, battle, a, b, ex })
@@ -96,7 +145,7 @@ export default function Demo() {
     const id = setInterval(tick, 40)
     return () => clearInterval(id)
   }, [])
-  return <div className="demo" role="img" aria-label="Demostración: dos personas se desafían a dominadas o planchas y quien gana se queda con el gym de la plaza">
+  return <div className="demo" role="img" aria-label="Demostración: dos personas se desafían a flexiones o sentadillas en el auditorio y quien gana queda primero en el ranking">
     <canvas ref={cv} width={W} height={H} />
     {hud.battle && <>
       <div className="hud rival"><b>NICO</b><i><s style={{ width: `${100 - hud.a * 4}%` }} /></i><em>{hud.b} reps</em></div>
