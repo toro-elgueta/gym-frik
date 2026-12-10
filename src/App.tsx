@@ -37,17 +37,20 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
   const [left, setLeft] = useState(SECONDS)
   const [def, setDef] = useState(target)
   const n = useRef(0)
+  const attempt = useRef<Promise<{ data: unknown; error: unknown }> | null>(null)
   const { name, emoji, id, owner } = zone
 
   const send = useCallback(async () => {
     setPhase('sending')
-    const { data, error } = await db.rpc('conquer', { p_zone: id, p_alias: me.alias, p_team: me.team, p_reps: Math.min(n.current, 130) })
+    const started = await attempt.current
+    if (!started || started.error) return setPhase('error')
+    const { data, error } = await db.rpc('conquer', { p_attempt: started.data, p_reps: Math.min(n.current, 110) })
     if (error) return setPhase('error')
     setDef(data.defense)
     setPhase(data.won ? 'won' : 'lost')
     if (data.won) { buzz([60, 40, 60, 40, 200]);[523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 180), i * 110)) }
     else { buzz(250); beep(160, 400, 'sawtooth') }
-  }, [id, me])
+  }, [])
 
   useEffect(() => {
     if (phase !== 'count') return
@@ -68,7 +71,9 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
     return () => clearInterval(t)
   }, [phase, send])
 
-  const start = () => { n.current = 0; setReps(0); setCount(3); setLeft(SECONDS); setPhase('count') }
+  const start = () => {
+    attempt.current = Promise.resolve(db.rpc('start_attempt', { p_zone: id, p_alias: me.alias, p_team: me.team }))
+    n.current = 0; setReps(0); setCount(3); setLeft(SECONDS); setPhase('count') }
   const rep = () => {
     if (phase !== 'go') return
     n.current++; setReps(n.current); buzz(12)
@@ -124,7 +129,7 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
       <div className="num">{reps}</div><h2>Te faltaron {def + 1 - reps}</h2><p>La marca a superar era {def}.</p>
       <button className="go" onClick={start}>Otra vez</button><button className="ghost" onClick={onClose}>Volver al mapa</button>
     </div>}
-    {phase === 'error' && <div className="center"><h2>No se guardó tu intento</h2><p>Revisa tu conexión. Tus {reps} reps siguen aquí.</p><button className="go" onClick={send}>Enviar de nuevo</button></div>}
+    {phase === 'error' && <div className="center"><h2>No se guardó tu intento</h2><p>Revisa tu conexión y prueba otra vez.</p><button className="go" onClick={start}>Intentar otra vez</button></div>}
   </div>
 }
 
