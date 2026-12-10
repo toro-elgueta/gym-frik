@@ -193,7 +193,7 @@ export default function App() {
   return <main>
     <header className="top">
       <strong>Gym Frik</strong>
-      <span className="live">{online} {online === 1 ? 'jugando' : 'jugando ahora'}</span>
+      <span className="live">{online} {online === 1 ? 'jugando' : 'jugando'}</span>
       {me && <button className="who" onClick={() => setMe(null)} aria-label="Cambiar alias o equipo"><Plate team={me.team} size={30} />{me.alias}</button>}
     </header>
 
