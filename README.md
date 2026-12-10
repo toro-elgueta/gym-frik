@@ -1,5 +1,7 @@
 # Gym Frik 🏋️
 
+**Juega aquí: https://gym-frik.vercel.app**
+
 Conquista el gym. Un juego multijugador en vivo, hecho desde cero en 90 minutos para el **Supabase Builder Day Santiago** (10 dic 2026).
 
 1. Elige un alias y un equipo.
