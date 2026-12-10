@@ -1,6 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-export const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
+export const db = createClient(
+  import.meta.env.VITE_SUPABASE_URL ?? 'https://wdzpohsfdlsmjwzapwok.supabase.co',
+  // Clave pública: la seguridad la ponen las políticas RLS
+  import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_0wUXltliRTFI4NhmYrM7Sw_HsJFNu2-',
+)
 
 export type Team = 'rojo' | 'azul' | 'amarillo' | 'verde'
 export type Zone = { id: number; name: string; emoji: string; owner: string | null; team: Team | null; record: number; since: string }
