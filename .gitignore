@@ -29,3 +29,4 @@ dist-ssr
 
 .vercel
 .env*
+vite.mock.config.ts

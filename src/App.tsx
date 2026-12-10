@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { db, TEAMS, TEAM_IDS, ROWS, SECONDS, defense, beep, buzz, type Zone, type Capture, type Me, type Team } from './game'
 
-const load = (): Me | null => { try { return JSON.parse(localStorage.getItem('gymturf') || 'null') } catch { return null } }
+const load = (): Me | null => { try { return JSON.parse(localStorage.getItem('gym-frik') || 'null') } catch { return null } }
 
 function Plate({ team, size = 44 }: { team: Team; size?: number }) {
   return <span className={`plate t-${team}`} style={{ width: size, height: size, fontSize: size * 0.4 }}>{TEAMS[team].emoji}</span>
@@ -82,7 +82,7 @@ function Battle({ zone, me, onClose }: { zone: Zone; me: Me; onClose: () => void
   const share = () => {
     const text = `Le quité ${name} a todo el gym con ${reps} reps. ¿Me la robas?`
     const url = `${location.origin}/?reto=${id}`
-    if (navigator.share) navigator.share({ title: 'GymTurf', text, url }).catch(() => { })
+    if (navigator.share) navigator.share({ title: 'Gym Frik', text, url }).catch(() => { })
     else navigator.clipboard?.writeText(`${text} ${url}`)
   }
   const up = reps % 2 === 1
@@ -192,7 +192,7 @@ export default function App() {
   let i = 0
   return <main>
     <header className="top">
-      <strong>GymTurf</strong>
+      <strong>Gym Frik</strong>
       <span className="live">{online} {online === 1 ? 'jugando' : 'jugando ahora'}</span>
       {me && <button className="who" onClick={() => setMe(null)} aria-label="Cambiar alias o equipo"><Plate team={me.team} size={30} />{me.alias}</button>}
     </header>
@@ -228,6 +228,6 @@ export default function App() {
     {alert && !open && <button className={`alert t-${alert.team}`} onClick={() => { setOpen(zones.find(z => z.id === alert.zone_id) ?? null); setAlert(null) }}>
       <span><b>{alert.alias}</b> te robó {zname(alert.zone_id)}</span><u>Recupérala</u></button>}
     {open && me && <Battle zone={open} me={me} onClose={() => { setOpen(null); refresh() }} />}
-    {!me && <Join zones={zones} onJoin={m => { localStorage.setItem('gymturf', JSON.stringify(m)); setMe(m); beep(700, 150) }} />}
+    {!me && <Join zones={zones} onJoin={m => { localStorage.setItem('gym-frik', JSON.stringify(m)); setMe(m); beep(700, 150) }} />}
   </main>
 }
